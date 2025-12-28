@@ -1,0 +1,108 @@
+version: "3"
+services:
+  sqlrelay-client:
+    image: sqlrelay:latest
+    networks:
+      mysqlNetwork:
+        ipv4_address: 10.100.200.10
+    ports:
+      - "8090:22"
+    volumes:
+      - ./sqlrelayconn:/etc/sqlrelay/sqlrelayconn
+    command: |
+      /usr/sbin/sshd -D &
+      sleep infinity
+
+  sqlrelay-1:
+    image: sqlrelay:latest
+    networks:
+      mysqlNetwork:
+        ipv4_address: 10.100.200.11
+    ports:
+      - "8091:22"
+    volumes:
+      - ./sqlrelay-config:/etc/sqlrelay/sqlrelay-config
+    depends_on:
+      mysql-1:
+        condition: service_healthy
+      mysql-2:
+        condition: service_healthy
+    command: >
+        sh -c "
+        /usr/sbin/sshd -D &
+        cd /etc/sqlrelay/sqlrelay-config && sh ./sqlrstart.sh &
+        wait
+        "
+  sqlrelay-2:
+    image: sqlrelay:latest
+    networks:
+      mysqlNetwork:
+        ipv4_address: 10.100.200.12
+    ports:
+      - "8092:22"
+    volumes:
+      - ./sqlrelay-config:/etc/sqlrelay/sqlrelay-config
+    depends_on:
+      mysql-1:
+        condition: service_healthy
+      mysql-2:
+        condition: service_healthy
+    command: >
+        sh -c "
+        /usr/sbin/sshd -D &
+        cd /etc/sqlrelay/sqlrelay-config && sh ./sqlrstart.sh &
+        wait
+        " 
+  mysql-1:
+    image: mysql:8.0
+    networks:
+      mysqlNetwork:
+        ipv4_address: 10.100.200.101
+    environment:
+      MYSQL_ROOT_PASSWORD: Passw0rd
+      MYSQL_DATABASE: mysqldb
+      MYSQL_USER: mysqluser
+      MYSQL_PASSWORD: mysqlpassword
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - mysql1_data:/var/lib/mysql-1
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pPass0rd"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "3301:3306"
+  mysql-2:
+    image: mysql:8.0
+    networks:
+      mysqlNetwork:
+        ipv4_address: 10.100.200.102
+    environment:
+      MYSQL_ROOT_PASSWORD: Passw0rd
+      MYSQL_DATABASE: mysqldb
+      MYSQL_USER: mysqluser
+      MYSQL_PASSWORD: mysqlpassword
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - mysql2_data:/var/lib/mysql-2
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pPass0rd"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "3302:3306"
+networks:
+  mysqlNetwork:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.100.200.0/24
+volumes:
+  mysql1_data: {} # mysql-init/init-user.sql only init once at the first time database is created
+  mysql2_data: {} # mysql-init/init-user.sql only init once at the first time database is created

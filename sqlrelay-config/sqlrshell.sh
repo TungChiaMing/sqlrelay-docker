@@ -1,0 +1,4 @@
+#!/bin/sh
+
+
+sqlrsh -host 127.0.0.1 -port 9000 -user relayuser -password relaypassword

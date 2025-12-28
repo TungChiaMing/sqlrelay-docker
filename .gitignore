@@ -1,0 +1,8 @@
+rudiments.tar.gz
+rudiments
+sqlrelay.tar.gz
+sqlrelay
+
+sqlrelayconn/*.o
+sqlrelayconn/sqlrelayconn
+sqlrelayconn/IconvConverter/*.o
